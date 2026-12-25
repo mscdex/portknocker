@@ -65,10 +65,11 @@ jobs:
           key: portknocker-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-cosmo${{ env.COSMO_VERSION }}
 
       - name: Verify binary
-        run: test -s portknocker.com || {
-          echo "::error::Cached binary missing or empty"
-          exit 1
-        }
+        run: |
+          if [ ! -s portknocker.com ]; then
+            echo "::error::Cached binary missing or empty"
+            exit 1
+          fi
 
       - name: Create release
         env:
