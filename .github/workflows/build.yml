@@ -1,0 +1,84 @@
+name: Build and Release
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  COSMO_VERSION: "5.1.0"
+  COSMO_SHA256: "5b315854a1700760dbb9bd4b0278e924b55cbc368d233cce429c7e6d0ea2ca69"
+
+jobs:
+  build:
+    name: Build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Cosmopolitan
+        run: |
+          mkdir -p cosmocc
+          curl -fsSL \
+            "https://github.com/jart/cosmopolitan/releases/download/${COSMO_VERSION}/cosmocc-${COSMO_VERSION}.zip" \
+            -o cosmocc.zip
+          echo "${COSMO_SHA256}  cosmocc.zip" | sha256sum -c -
+          unzip -q cosmocc.zip -d cosmocc
+
+      - name: Build
+        run: |
+          ./cosmocc/bin/cosmocc -O2 -Wall -Wextra -o portknocker.com portknocker.c
+
+      - name: Cache binary
+        uses: actions/cache/save@v5
+        with:
+          path: portknocker.com
+          key: portknocker-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-cosmo${{ env.COSMO_VERSION }}
+
+  publish:
+    name: Deploy to GitHub Releases
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Restore binary
+        uses: actions/cache/restore@v5
+        with:
+          path: portknocker.com
+          key: portknocker-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-cosmo${{ env.COSMO_VERSION }}
+
+      - name: Verify binary
+        run: test -s portknocker.com || {
+          echo "::error::Cached binary missing or empty"
+          exit 1
+        }
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "::error::Release $GITHUB_REF_NAME already exists! Terminating build to protect current release assets."
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" portknocker.com \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes \
+            --verify-tag
