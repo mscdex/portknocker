@@ -1,0 +1,56 @@
+name: Run Tests
+
+on:
+  pull_request:
+  push:
+    branches: [ master ]
+
+permissions: {}
+
+env:
+  NODE_VERSION: 26.x
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+
+  tests:
+    needs: build
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Use Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Node.js component versions
+        run: node -pe process.versions
+
+      - name: NPM version
+        run: npm -v
+
+      - name: Restore binary
+        uses: actions/cache/restore@v5
+        with:
+          path: portknocker.com
+          key: ${{ needs.build.outputs.cache-key }}
+
+      - name: Verify binary
+        run: |
+          if [ ! -s portknocker.com ]; then
+            echo "::error::Cached binary missing or empty"
+            exit 1
+          fi
+
+      - name: Run tests
+        run: npm test

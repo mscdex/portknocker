@@ -1,0 +1,37 @@
+name: lint
+
+on:
+  pull_request:
+  push:
+    branches: [ master ]
+
+permissions: {}
+
+env:
+  NODE_VERSION: 26.x
+
+jobs:
+  lint-js:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Use Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Node.js component versions
+        run: node -pe process.versions
+
+      - name: NPM version
+        run: npm -v
+
+      - name: Install ESLint + ESLint configs/plugins
+        run: npm install --omit=prod --include=dev --ignore-scripts
+
+      - name: Lint files
+        run: npm run lint
