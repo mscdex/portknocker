@@ -96,25 +96,21 @@ int main(int argc, char** argv) {
   }
 
   /* Bind to a specific local IP/source port if requested. */
-  if (bind_ip || source_port) {
-    memset(&local, 0, sizeof(local));
-    local.sin_family = AF_INET;
-    local.sin_port = htons(source_port);
-    local.sin_addr.s_addr = htonl(INADDR_ANY);
-
-    if (bind_ip && inet_pton(AF_INET, bind_ip, &local.sin_addr) != 1) {
-      fprintf(stderr, "Invalid bind IPv4 address: %s\n", bind_ip);
-      close(sock);
-      free(ports_arg);
-      return 1;
-    }
-
-    if (bind(sock, (struct sockaddr*)&local, sizeof(local)) < 0) {
-      perror("bind");
-      close(sock);
-      free(ports_arg);
-      return 1;
-    }
+  memset(&local, 0, sizeof(local));
+  local.sin_family = AF_INET;
+  local.sin_port = htons(source_port);
+  local.sin_addr.s_addr = htonl(INADDR_ANY);
+  if (bind_ip && inet_pton(AF_INET, bind_ip, &local.sin_addr) != 1) {
+    fprintf(stderr, "Invalid bind IPv4 address: %s\n", bind_ip);
+    close(sock);
+    free(ports_arg);
+    return 1;
+  }
+  if (bind(sock, (struct sockaddr*)&local, sizeof(local)) < 0) {
+    perror("bind");
+    close(sock);
+    free(ports_arg);
+    return 1;
   }
 
   /* Send one empty UDP datagram to each port in sequence. */
