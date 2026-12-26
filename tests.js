@@ -39,11 +39,9 @@ const createServer = async (numPorts) => {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const run = (...args) => new Promise((resolve, reject) => {
-  const proc = spawn(
-    join(__dirname, 'portknocker.com'),
-    [ '-i', '127.0.0.1', ...args ],
-    { encoding: 'utf8', shell: true }
-  );
+  const exePath = join(__dirname, 'portknocker.com');
+  args = [ '-i', '127.0.0.1', ...args ].join(' ');
+  const proc = spawn(`${exePath} ${args}`, { encoding: 'utf8', shell: true });
   let stdout = '';
   let stderr = '';
   proc.stdout.on('data', (str) => { stdout += str; });
