@@ -129,7 +129,10 @@ int main(int argc, char** argv) {
 
     target.sin_port = htons(port);
 
-    if (sendto(sock, "", 0, 0, (struct sockaddr*)&target, sizeof(target)) < 0) {
+    // Use empty, non-zero length iovec to work around bug in the cosmopolitan
+    // Windows implementation of sendto()
+    char d = 0;
+    if (sendto(sock, &d, 1, 0, (struct sockaddr*)&target, sizeof(target)) < 0) {
       perror("sendto");
       close(sock);
       free(ports_arg);
