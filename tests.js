@@ -42,7 +42,7 @@ const run = (...args) => new Promise((resolve, reject) => {
   const proc = spawn(
     join(__dirname, 'portknocker.com'),
     [ '-i', '127.0.0.1', ...args ],
-    { encoding: 'utf8' }
+    { encoding: 'utf8', shell: true }
   );
   let stdout = '';
   let stderr = '';
