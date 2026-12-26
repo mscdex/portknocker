@@ -56,8 +56,14 @@ const run = (...args) => new Promise((resolve, reject) => {
   {
     const srv = await createServer(3);
     const expected = srv.ports;
-    const { status } = await run('127.0.0.1', srv.ports.join(','));
-    assert.strictEqual(status, 0, `portknocker exited with status ${status}`);
+    const { status, signal, stdout, stderr } = await run('127.0.0.1', expected);
+    assert.strictEqual(
+      status,
+      0,
+      `portknocker exited with status ${status}, signal ${signal};\n`
+        + `stderr:\n${stderr}\n\n`
+        + `stdout:\n${stdout}\n`
+    );
     if (srv.packets.length !== expected.length)
       await sleep(100);
     assert.deepStrictEqual(srv.packets, expected);
