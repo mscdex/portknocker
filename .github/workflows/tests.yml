@@ -49,6 +49,7 @@ jobs:
           key: ${{ needs.build.outputs.cache-key }}
 
       - name: Verify binary
+        shell: bash
         run: |
           if [ ! -s portknocker.com ]; then
             echo "::error::Cached binary missing or empty"
