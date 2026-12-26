@@ -50,3 +50,4 @@ jobs:
         with:
           path: portknocker.com
           key: ${{ steps.cache-key.outputs.key }}
+          enableCrossOsArchive: true

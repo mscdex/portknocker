@@ -32,6 +32,8 @@ jobs:
         with:
           path: portknocker.com
           key: ${{ needs.build.outputs.cache-key }}
+          fail-on-cache-miss: true
+          enableCrossOsArchive: true
 
       - name: Verify binary
         run: |
