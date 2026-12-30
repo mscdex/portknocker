@@ -1,5 +1,6 @@
 #include <arpa/inet.h>
 #include <errno.h>
+#include <netdb.h>
 #include <netinet/in.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -12,8 +13,8 @@
 static void usage(const char* prog) {
   fprintf(
     stderr,
-    "Usage: %s [-t interval_ms] [-i bind_ip] [-p bind_port] "
-    "dest_ip dest_port[,dest_port...]\n",
+    "Usage: %s [-v] [-t interval_ms] [-i bind_ip] [-p bind_port] "
+    "dest_host dest_port[,dest_port...]\n",
     prog
   );
   exit(1);
@@ -41,13 +42,14 @@ int main(int argc, char** argv) {
   unsigned long interval = 100;
   unsigned long source_port = 0;
   const char* bind_ip = NULL;
-  const char* target_ip;
+  const char* target_host;
   char* ports_arg;
   char* token;
   char* saveptr;
   struct sockaddr_in target, local;
   int sock;
   int opt;
+  char target_ip[INET_ADDRSTRLEN];
 
   while ((opt = getopt(argc, argv, "t:i:p:v")) != -1) {
     switch (opt) {
@@ -71,7 +73,7 @@ int main(int argc, char** argv) {
   if (argc - optind != 2)
     usage(argv[0]);
 
-  target_ip = argv[optind];
+  target_host = argv[optind];
   ports_arg = strdup(argv[optind + 1]);
 
   if (!ports_arg) {
@@ -79,11 +81,24 @@ int main(int argc, char** argv) {
     return 1;
   }
 
-  memset(&target, 0, sizeof(target));
-  target.sin_family = AF_INET;
+  struct addrinfo hints;
+  struct addrinfo* result;
 
-  if (inet_pton(AF_INET, target_ip, &target.sin_addr) != 1) {
-    fprintf(stderr, "Invalid IPv4 address: %s\n", target_ip);
+  memset(&hints, 0, sizeof(hints));
+  hints.ai_family = AF_INET;
+  hints.ai_socktype = SOCK_DGRAM;
+
+  if (getaddrinfo(target_host, NULL, &hints, &result) != 0) {
+    fprintf(stderr, "Invalid hostname or IPv4 address: %s\n", target_host);
+    free(ports_arg);
+    return 1;
+  }
+
+  memcpy(&target, result->ai_addr, sizeof(target));
+  freeaddrinfo(result);
+
+  if (!inet_ntop(AF_INET, &target.sin_addr, target_ip, sizeof(target_ip))) {
+    perror("inet_ntop");
     free(ports_arg);
     return 1;
   }
@@ -140,7 +155,7 @@ int main(int argc, char** argv) {
     }
 
     if (verbose) {
-      printf("Sent UDP packet to %s:%lu\n", target_ip, port);
+      printf("Sent UDP packet to %s(%s):%lu\n", target_host, target_ip, port);
       fflush(stdout);
     }
 
